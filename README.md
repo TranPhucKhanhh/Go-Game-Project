@@ -80,6 +80,12 @@ Toggle **Numbers: ON/OFF** to label surviving stones with their original move nu
 
 Repository-specific contributor instructions are stored in `.idea/AGENTS.md`. Only that file is tracked from `.idea/`; private reports and scratch files stay ignored.
 
+## Puzzle previews
+
+Choose **PUZZLES** from the main menu to browse six beginner lesson cards covering capture, atari defence, connections and eyes. **View puzzle** opens a lesson's objective alongside a read-only 9x9 board illustration. **Previous** and **Next puzzle** navigate between lessons; unavailable navigation at the first/last lesson is gray. **All puzzles** returns to the collection, and **Back to menu** returns to the main menu. Escape follows the same back navigation.
+
+This milestone provides the puzzle interface and navigation. Each lesson uses the same illustrative board, with no move input, scoring or completion tracking. **Retry** and **Reveal Solution** are gray, inactive controls. Browsing lessons does not change the normal match board or its history. The collection adapts between one, two and three columns; the lesson board and objective panel stack in narrow windows. Related buttons share the smallest fitted text size using the existing sizing helpers.
+
 ## Full repository on Github
 
 The Github link to the full project with instruction is: https://github.com/TranPhucKhanhh/Go-Game-Project.git
