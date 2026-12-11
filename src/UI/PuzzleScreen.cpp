@@ -1,6 +1,5 @@
 #include <UI/PuzzleScreen.h>
 #include <algorithm>
-#include <limits>
 
 namespace {
 struct Lesson {
@@ -20,10 +19,10 @@ constexpr int lesson_count = 6;
 const sf::Color ink(30, 56, 47);
 const sf::Color muted(80, 98, 86);
 
-void fitText(TextBox& box, sf::Vector2f size, sf::Vector2f position, float cap) {
+void fitText(TextBox& box, sf::Vector2f size, sf::Vector2f position, float preferred_size) {
     box.updateBoxSize(size);
     box.updateBoxPos(position);
-    box.updateTextSize(std::min(size.y, cap));
+    box.updateTextSize(std::min(size.y, preferred_size));
     box.updateTextSizeFitWithScale(0.92f);
 }
 
@@ -138,24 +137,27 @@ void PuzzleScreen::resize() {
     const float w = static_cast<float>(config.window_size.x);
     const float h = static_cast<float>(config.window_size.y);
     const float gap = std::min(w, h) * 0.025f;
+    // Typography grows with the window; the existing fitting helpers handle narrow boxes.
+    const float text_scale = h / 720.f;
+    const float control_text_size = 26.f * text_scale;
     heading.updateStr(detail ? std::to_string(selected + 1) + ". " + lessons[selected].title : "Puzzle collection");
     subtitle.updateStr(detail ? "Lesson " + std::to_string(selected + 1) + " / 6  |  " + lessons[selected].topic
         : "6 beginner lessons  |  Capture, defend and connect");
     back.updateStr(detail ? "All puzzles" : "Back to menu");
-    fitText(heading, { w * 0.64f, h * 0.075f }, { w * 0.35f, h * 0.065f }, 36.f);
-    fitText(subtitle, { w - 2.f * gap, h * 0.045f }, { w / 2.f, h * 0.14f }, 19.f);
+    fitText(heading, { w * 0.64f, h * 0.075f }, { w * 0.35f, h * 0.065f }, 36.f * text_scale);
+    fitText(subtitle, { w - 2.f * gap, h * 0.045f }, { w / 2.f, h * 0.14f }, 19.f * text_scale);
     back.updateSize({ w * 0.25f, h * 0.065f });
     back.updatePos({ w * 0.85f, h * 0.065f });
-    back.updateTextSizeFit(0.85f);
+    back.updateTextSize(std::min(control_text_size, back.getTextSizeFit(0.85f)));
     footer.updateStr(detail ? "Lesson preview: practice controls are unavailable." : "Choose a lesson to view its objective and board preview.");
-    fitText(footer, { w - 2.f * gap, h * 0.045f }, { w / 2.f, h * 0.955f }, 17.f);
+    fitText(footer, { w - 2.f * gap, h * 0.045f }, { w / 2.f, h * 0.955f }, 17.f * text_scale);
 
     if (!detail) {
         const int columns = w >= 1000.f ? 3 : w >= 560.f ? 2 : 1;
         const int rows = lesson_count / columns;
         const float card_w = (w - gap * (columns + 1)) / columns;
         const float card_h = (h * 0.70f - gap * (rows - 1)) / rows;
-        float common_size = std::numeric_limits<float>::max();
+        float common_size = control_text_size;
         for (int i = 0; i < lesson_count; ++i) {
             auto& card = cards[i];
             const float x = gap + card_w / 2.f + (i % columns) * (card_w + gap);
@@ -163,14 +165,14 @@ void PuzzleScreen::resize() {
             panel(card.background, { card_w, card_h }, { x, top + card_h / 2.f });
             if (columns == 1) {
                 const float text_x = x - card_w * 0.16f;
-                fitText(card.title, { card_w * 0.60f, card_h * 0.38f }, { text_x, top + card_h * 0.32f }, 21.f);
-                fitText(card.topic, { card_w * 0.60f, card_h * 0.26f }, { text_x, top + card_h * 0.70f }, 15.f);
+                fitText(card.title, { card_w * 0.60f, card_h * 0.38f }, { text_x, top + card_h * 0.32f }, 21.f * text_scale);
+                fitText(card.topic, { card_w * 0.60f, card_h * 0.26f }, { text_x, top + card_h * 0.70f }, 15.f * text_scale);
                 card.open.updateSize({ card_w * 0.28f, card_h * 0.58f });
                 card.open.updatePos({ x + card_w * 0.32f, top + card_h / 2.f });
             }
             else {
-                fitText(card.title, { card_w * 0.90f, card_h * 0.25f }, { x, top + card_h * 0.22f }, 25.f);
-                fitText(card.topic, { card_w * 0.90f, card_h * 0.18f }, { x, top + card_h * 0.47f }, 18.f);
+                fitText(card.title, { card_w * 0.90f, card_h * 0.25f }, { x, top + card_h * 0.22f }, 25.f * text_scale);
+                fitText(card.topic, { card_w * 0.90f, card_h * 0.18f }, { x, top + card_h * 0.47f }, 18.f * text_scale);
                 card.open.updateSize({ card_w * 0.76f, card_h * 0.25f });
                 card.open.updatePos({ x, top + card_h * 0.77f });
             }
@@ -192,13 +194,13 @@ void PuzzleScreen::resize() {
     panel(detail_panel, { panel_w, panel_h }, { x, panel_top + panel_h / 2.f });
     objective.updateStr("Objective");
     description.updateStr(lessons[selected].objective);
-    fitText(objective, { panel_w * 0.9f, panel_h * 0.12f }, { x, panel_top + panel_h * 0.10f }, 25.f);
-    fitText(description, { panel_w * 0.88f, panel_h * 0.22f }, { x, panel_top + panel_h * 0.30f }, 20.f);
-    fitText(preview_note, { panel_w * 0.9f, panel_h * 0.10f }, { x, panel_top + panel_h * 0.48f }, 16.f);
+    fitText(objective, { panel_w * 0.9f, panel_h * 0.12f }, { x, panel_top + panel_h * 0.10f }, 25.f * text_scale);
+    fitText(description, { panel_w * 0.88f, panel_h * 0.22f }, { x, panel_top + panel_h * 0.30f }, 20.f * text_scale);
+    fitText(preview_note, { panel_w * 0.9f, panel_h * 0.10f }, { x, panel_top + panel_h * 0.48f }, 16.f * text_scale);
     styleButton(previous, selected > 0);
     styleButton(next, selected + 1 < lesson_count);
     TextureEffectButton* buttons[] = { &retry, &reveal, &previous, &next };
-    float common_size = std::numeric_limits<float>::max();
+    float common_size = control_text_size;
     for (int i = 0; i < 4; ++i) {
         buttons[i]->updateSize({ panel_w * 0.43f, panel_h * 0.14f });
         buttons[i]->updatePos({ x + (i % 2 == 0 ? -1.f : 1.f) * panel_w * 0.235f,
