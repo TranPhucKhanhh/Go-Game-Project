@@ -6,6 +6,7 @@
 #include<UI/InGame.h>
 #include<UI/GameOption.h>
 #include<UI/Loading.h>
+#include<UI/PuzzleScreen.h>
 #include<model/UICfg.h>
 #include<core/AssetManager.h>
 #include <thread>
@@ -32,6 +33,7 @@ private:
     Menu menu;
     InGame in_game;
     GameOption game_setting;
+    PuzzleScreen puzzles;
 
 	std::string respond;
 

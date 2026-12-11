@@ -25,6 +25,7 @@ add_executable(GoGame
 
                         src/UI/InGame.cpp
                         src/UI/Menu.cpp
+                        src/UI/PuzzleScreen.cpp
                         src/UI/UI.cpp
                         src/UI/Loading.cpp
                         src/UI/GameOption.cpp

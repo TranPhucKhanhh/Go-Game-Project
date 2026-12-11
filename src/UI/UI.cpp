@@ -21,7 +21,7 @@ UI::UI(Game& game, const AssetManager& _asset_manager, const sf::Vector2u& windo
     ui_cfg(window_size, min_size,window, _asset_manager),
     loading(_asset_manager, ui_cfg),
     menu(_asset_manager, ui_cfg), in_game(_asset_manager, game, ui_cfg),
-    game_setting(_asset_manager, game, ui_cfg) {
+    game_setting(_asset_manager, game, ui_cfg), puzzles(_asset_manager, ui_cfg) {
 
     window.setVerticalSyncEnabled(true);
     window.setMinimumSize(ui_cfg.min_window_size);
@@ -66,6 +66,11 @@ void UI::switchGameState(const std::string &respond) {
         game.getGameCfg().prev_state = game.getGameCfg().state;
         game.getGameCfg().state = GameState::Menu;
 		menu.enter();
+    }
+    else if (respond == "OpenPuzzles") {
+        game.getGameCfg().prev_state = game.getGameCfg().state;
+        game.getGameCfg().state = GameState::Puzzle;
+        puzzles.enter();
     }
     else if (respond == "GameNewOption") {
         game.getGameCfg().prev_state = game.getGameCfg().state;
@@ -148,9 +153,12 @@ void UI::run() {
             else if (current_state == GameState::Setting) {
                 game_setting.eventHandle(*event, respond);
             }
+            else if (current_state == GameState::Puzzle) {
+                puzzles.eventHandle(*event, respond);
+            }
 
             if (respond == "GameNewOption" || respond == "StartNewGame" || respond == "OpenSetting" 
-                || respond == "LoadNewGame" || respond == "GoBack") {
+                || respond == "LoadNewGame" || respond == "GoBack" || respond == "OpenPuzzles" || respond == "ToMenu") {
 				UI::switchGameState(respond);
             }
             else if (respond == "GameExit") {
@@ -188,6 +196,9 @@ void UI::run() {
                 break;
             case GameState::Setting:
                 game_setting.draw();
+                break;
+            case GameState::Puzzle:
+                puzzles.draw();
                 break;
             case GameState::Playing:
                 // handled above

@@ -10,6 +10,7 @@
 Menu::Menu(const AssetManager& _asset_manager, UICfg& ui_cfg)
     : asset_manager(_asset_manager), ui_cfg(ui_cfg),
     start_button("START", _asset_manager.getFont("Metal-Glass"), ui_cfg), 
+    puzzle_button("PUZZLES", _asset_manager.getFont("Metal-Glass"), ui_cfg),
     setting_button("SETTING", _asset_manager.getFont("Metal-Glass"), ui_cfg),
     exit_game_button("Exit Game", _asset_manager.getFont("Spicy-Sale"), ui_cfg),
     title(_asset_manager.getFont("Spicy-Sale"), "Go Game"),
@@ -26,6 +27,12 @@ Menu::Menu(const AssetManager& _asset_manager, UICfg& ui_cfg)
     start_button.updateIdleTex(asset_manager.getTexture("button_rectangle_depth_border"));
     start_button.updateHoverTex(asset_manager.getTexture("button_rectangle_depth_gradient"));
     start_button.updateHoldTex(asset_manager.getTexture("button_rectangle_depth_gloss"));
+
+    puzzle_button.updateRespondStr("OpenPuzzles");
+    puzzle_button.updateTextEffectColor(sf::Color::Black, sf::Color::White, sf::Color::White);
+    puzzle_button.updateIdleTex(asset_manager.getTexture("button_rectangle_depth_border"));
+    puzzle_button.updateHoverTex(asset_manager.getTexture("button_rectangle_depth_gradient"));
+    puzzle_button.updateHoldTex(asset_manager.getTexture("button_rectangle_depth_gloss"));
     
     setting_button.updateRespondStr("Setting");
     setting_button.updateTextEffectColor(sf::Color::Black, sf::Color::White, sf::Color::White);
@@ -56,11 +63,15 @@ void Menu::eventHandle(const sf::Event &event, std::string& event_respond) {
 
     std::string respond = "";
     start_button.eventHandle(event, ui_cfg, respond);
+    puzzle_button.eventHandle(event, ui_cfg, respond);
     setting_button.eventHandle(event, ui_cfg, respond);
     exit_game_button.eventHandle(event, ui_cfg, respond);
 
     if (respond == "Start") {
         event_respond = "GameNewOption";
+    }
+    else if (respond == "OpenPuzzles") {
+        event_respond = "OpenPuzzles";
     }
     else if (respond == "Setting") {
         event_respond = "OpenSetting";
@@ -74,6 +85,7 @@ void Menu::draw() {
     ui_cfg.window.clear(sf::Color(240, 217, 181));
     
     start_button.draw(ui_cfg.window);
+    puzzle_button.draw(ui_cfg.window);
     
     setting_button.draw(ui_cfg.window);
 
@@ -89,27 +101,33 @@ void Menu::resize() {
     float scale = std::min(ui_cfg.window_size.x / 5.f, ui_cfg.window_size.y / 7.f * 3);
     sf::Vector2f button_size;
     button_size.x = std::min(500.f, std::max(scale, 300.f));
-    button_size.y = std::min(166.f, std::max(scale / 3.f, 100.f));
+    button_size.y = std::min(100.f, ui_cfg.window_size.y * 0.105f);
 
-    margin = ui_cfg.window_size.y / 28.f;
+    margin = ui_cfg.window_size.y * 0.025f;
 
     start_button.updateSize(button_size);
-    start_button.updatePos({ ui_cfg.window_size.x / 2.f, ui_cfg.window_size.y / 2.f - margin});
-    start_button.updateTextSizeFit(0.9f);
+    start_button.updatePos({ ui_cfg.window_size.x / 2.f, ui_cfg.window_size.y * 0.38f });
+
+    puzzle_button.updateSize(button_size);
+    puzzle_button.updatePos({ ui_cfg.window_size.x / 2.f, start_button.getPos().y + margin + button_size.y });
 
     setting_button.updateSize(button_size);
-    setting_button.updatePos({ ui_cfg.window_size.x / 2.f, start_button.getPos().y + margin + button_size.y });
-    setting_button.updateTextSizeFit(0.9f);
+    setting_button.updatePos({ ui_cfg.window_size.x / 2.f, puzzle_button.getPos().y + margin + button_size.y });
 
     exit_game_button.updateSize(button_size);
     exit_game_button.updatePos({ ui_cfg.window_size.x / 2.f, setting_button.getPos().y + margin + button_size.y});
-    exit_game_button.updateTextSizeFit(0.9f);
+    const float common_size = std::min({ start_button.getTextSizeFit(0.9f), puzzle_button.getTextSizeFit(0.9f),
+        setting_button.getTextSizeFit(0.9f), exit_game_button.getTextSizeFit(0.9f) });
+    for (auto* button : { &start_button, &puzzle_button, &setting_button, &exit_game_button })
+        button->updateTextSize(common_size);
 
     title.setCharacterSize(std::min(ui_cfg.window_size.x, ui_cfg.window_size.y) / 7);
 
     sf::FloatRect title_bound = title.getLocalBounds();
     title.setOrigin({ title_bound.position.x + title_bound.size.x / 2.f, title_bound.position.y + title_bound.size.y / 2.f });
-    title.setPosition({ ui_cfg.window_size.x / 2.f, ui_cfg.window_size.y / 2.f - (button_size.y + margin + title_bound.size.y) });
+    const float title_scale = title_bound.size.x > 0.f ? std::min(1.f, ui_cfg.window_size.x * 0.85f / title_bound.size.x) : 1.f;
+    title.setScale({ title_scale, title_scale });
+    title.setPosition({ ui_cfg.window_size.x / 2.f, ui_cfg.window_size.y * 0.18f });
 
 
     credit.updateBoxSize({ ui_cfg.window_size.x * 0.8f, ui_cfg.window_size.y / 20.f});
