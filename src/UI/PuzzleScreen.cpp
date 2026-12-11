@@ -1,0 +1,233 @@
+#include <UI/PuzzleScreen.h>
+#include <algorithm>
+#include <limits>
+
+namespace {
+struct Lesson {
+    const char* title;
+    const char* topic;
+    const char* objective;
+};
+constexpr Lesson lessons[] = {
+    {"Capture one stone", "Capture / Beginner", "Find the last liberty\nof a stone in atari."},
+    {"Capture a group", "Capture / Beginner", "Recognize the shared liberties\nof connected stones."},
+    {"Escape from atari", "Defence / Beginner", "Give a threatened group\nmore liberties."},
+    {"Capture to escape", "Defence / Beginner", "Explore how a capture\ncan create liberties."},
+    {"Connect your groups", "Connection / Beginner", "Find a connection that keeps\nseparated stones together."},
+    {"Protect an eye", "Eyes / Beginner", "Recognize empty points inside\na group and protect its shape."}
+};
+constexpr int lesson_count = 6;
+const sf::Color ink(30, 56, 47);
+const sf::Color muted(80, 98, 86);
+
+void fitText(TextBox& box, sf::Vector2f size, sf::Vector2f position, float cap) {
+    box.updateBoxSize(size);
+    box.updateBoxPos(position);
+    box.updateTextSize(std::min(size.y, cap));
+    box.updateTextSizeFitWithScale(0.92f);
+}
+
+void panel(sf::RectangleShape& box, sf::Vector2f size, sf::Vector2f position) {
+    box.setSize(size);
+    box.setOrigin(size / 2.f);
+    box.setPosition(position);
+    box.setFillColor(sf::Color(247, 241, 224));
+    box.setOutlineColor(sf::Color(189, 173, 140));
+    box.setOutlineThickness(1.f);
+}
+}
+
+PuzzleScreen::PuzzleScreen(const AssetManager& assets, UICfg& config)
+    : assets(assets), config(config), board(assets),
+      heading(assets.getFont("StackSansNotch-Bold")), subtitle(assets.getFont("StackSansNotch-Regular")),
+      objective(assets.getFont("StackSansNotch-Bold")), description(assets.getFont("StackSansNotch-Regular")),
+      preview_note(assets.getFont("StackSansNotch-Regular")), footer(assets.getFont("StackSansNotch-Regular")),
+      back("Back to menu", assets.getFont("StackSansNotch-Regular"), config),
+      previous("Previous", assets.getFont("StackSansNotch-Regular"), config),
+      next("Next puzzle", assets.getFont("StackSansNotch-Regular"), config),
+      retry("Retry", assets.getFont("StackSansNotch-Regular"), config),
+      reveal("Reveal Solution", assets.getFont("StackSansNotch-Regular"), config) {
+    for (auto* text : { &heading, &subtitle, &objective, &description, &preview_note, &footer }) {
+        text->updateBoxColor(sf::Color::Transparent);
+        text->updateTextColor(ink);
+    }
+    subtitle.updateTextColor(muted);
+    footer.updateTextColor(muted);
+    cards.reserve(lesson_count);
+    for (int i = 0; i < lesson_count; ++i) {
+        cards.emplace_back(assets.getFont("StackSansNotch-Regular"), config);
+        auto& card = cards.back();
+        card.title.updateStr(std::to_string(i + 1) + ". " + lessons[i].title);
+        card.topic.updateStr(lessons[i].topic);
+        for (auto* text : { &card.title, &card.topic }) {
+            text->updateBoxColor(sf::Color::Transparent);
+            text->updateTextColor(ink);
+        }
+        card.topic.updateTextColor(muted);
+        card.open.updateRespondStr("Puzzle:" + std::to_string(i));
+        styleButton(card.open, true);
+    }
+    back.updateRespondStr("PuzzleBack");
+    previous.updateRespondStr("PuzzlePrevious");
+    next.updateRespondStr("PuzzleNext");
+    styleButton(back, true);
+    styleButton(retry, false);
+    styleButton(reveal, false);
+    // A shared illustration for this UI milestone, not a playable or scored puzzle.
+    preview[4][4] = CellState::White;
+    for (const auto point : { sf::Vector2i{3, 4}, sf::Vector2i{4, 3}, sf::Vector2i{5, 4} })
+        preview[point.x][point.y] = CellState::Black;
+    preview_note.updateStr("Illustrative board | Preview only");
+}
+
+void PuzzleScreen::styleButton(TextureEffectButton& button, bool enabled) {
+    button.updateColor(enabled ? sf::Color::White : sf::Color(190, 190, 190));
+    button.updateTextEffectColor(enabled ? ink : sf::Color(105, 105, 105));
+    button.updateIdleTex(assets.getTexture("button_rectangle_flat"));
+    button.updateHoverTex(assets.getTexture(enabled ? "button_rectangle_border" : "button_rectangle_flat"));
+    button.updateHoldTex(assets.getTexture(enabled ? "button_rectangle_depth_gloss" : "button_rectangle_flat"));
+}
+
+void PuzzleScreen::enter() {
+    detail = false;
+    selected = 0;
+    board.updateCellNumber(9);
+    board.updateBoardUI(config.board_design, assets);
+    board.updateStoneUI(config.stone_design, assets);
+    resize();
+}
+
+void PuzzleScreen::select(int index) {
+    selected = std::clamp(index, 0, lesson_count - 1);
+    detail = true;
+    resize();
+}
+
+void PuzzleScreen::eventHandle(const sf::Event& event, std::string& respond) {
+    if (event.is<sf::Event::Resized>()) resize();
+    if (!config.window.hasFocus()) return;
+    if (const auto* key = event.getIf<sf::Event::KeyPressed>()) {
+        if (key->code == sf::Keyboard::Key::Escape) {
+            if (detail) { detail = false; resize(); }
+            else respond = "ToMenu";
+            return;
+        }
+    }
+    std::string action;
+    back.eventHandle(event, config, action);
+    if (action == "PuzzleBack") {
+        if (detail) { detail = false; resize(); }
+        else respond = "ToMenu";
+        return;
+    }
+    if (!detail) {
+        for (auto& card : cards) card.open.eventHandle(event, config, action);
+        for (int i = 0; i < lesson_count; ++i)
+            if (action == "Puzzle:" + std::to_string(i)) { select(i); return; }
+    }
+    else {
+        if (selected > 0) previous.eventHandle(event, config, action);
+        if (selected + 1 < lesson_count) next.eventHandle(event, config, action);
+        if (action == "PuzzlePrevious") select(selected - 1);
+        else if (action == "PuzzleNext") select(selected + 1);
+        // Retry/reveal and board input deliberately have no event handlers in this milestone.
+    }
+}
+
+void PuzzleScreen::resize() {
+    const float w = static_cast<float>(config.window_size.x);
+    const float h = static_cast<float>(config.window_size.y);
+    const float gap = std::min(w, h) * 0.025f;
+    heading.updateStr(detail ? std::to_string(selected + 1) + ". " + lessons[selected].title : "Puzzle collection");
+    subtitle.updateStr(detail ? "Lesson " + std::to_string(selected + 1) + " / 6  |  " + lessons[selected].topic
+        : "6 beginner lessons  |  Capture, defend and connect");
+    back.updateStr(detail ? "All puzzles" : "Back to menu");
+    fitText(heading, { w * 0.64f, h * 0.075f }, { w * 0.35f, h * 0.065f }, 36.f);
+    fitText(subtitle, { w - 2.f * gap, h * 0.045f }, { w / 2.f, h * 0.14f }, 19.f);
+    back.updateSize({ w * 0.25f, h * 0.065f });
+    back.updatePos({ w * 0.85f, h * 0.065f });
+    back.updateTextSizeFit(0.85f);
+    footer.updateStr(detail ? "Lesson preview: practice controls are unavailable." : "Choose a lesson to view its objective and board preview.");
+    fitText(footer, { w - 2.f * gap, h * 0.045f }, { w / 2.f, h * 0.955f }, 17.f);
+
+    if (!detail) {
+        const int columns = w >= 1000.f ? 3 : w >= 560.f ? 2 : 1;
+        const int rows = lesson_count / columns;
+        const float card_w = (w - gap * (columns + 1)) / columns;
+        const float card_h = (h * 0.70f - gap * (rows - 1)) / rows;
+        float common_size = std::numeric_limits<float>::max();
+        for (int i = 0; i < lesson_count; ++i) {
+            auto& card = cards[i];
+            const float x = gap + card_w / 2.f + (i % columns) * (card_w + gap);
+            const float top = h * 0.20f + (i / columns) * (card_h + gap);
+            panel(card.background, { card_w, card_h }, { x, top + card_h / 2.f });
+            if (columns == 1) {
+                const float text_x = x - card_w * 0.16f;
+                fitText(card.title, { card_w * 0.60f, card_h * 0.38f }, { text_x, top + card_h * 0.32f }, 21.f);
+                fitText(card.topic, { card_w * 0.60f, card_h * 0.26f }, { text_x, top + card_h * 0.70f }, 15.f);
+                card.open.updateSize({ card_w * 0.28f, card_h * 0.58f });
+                card.open.updatePos({ x + card_w * 0.32f, top + card_h / 2.f });
+            }
+            else {
+                fitText(card.title, { card_w * 0.90f, card_h * 0.25f }, { x, top + card_h * 0.22f }, 25.f);
+                fitText(card.topic, { card_w * 0.90f, card_h * 0.18f }, { x, top + card_h * 0.47f }, 18.f);
+                card.open.updateSize({ card_w * 0.76f, card_h * 0.25f });
+                card.open.updatePos({ x, top + card_h * 0.77f });
+            }
+            common_size = std::min(common_size, card.open.getTextSizeFit(0.85f));
+        }
+        for (auto& card : cards) card.open.updateTextSize(common_size);
+        return;
+    }
+
+    const bool wide = w >= 900.f;
+    const float board_size = wide ? std::min(w * 0.57f, h * 0.69f) : std::min(w - 2.f * gap, h * 0.41f);
+    board.updateSize(board_size);
+    board.updatePos({ wide ? w * 0.31f : w / 2.f, h * 0.21f + board_size / 2.f });
+    board.update();
+    const float panel_w = wide ? w * 0.33f : w - 2.f * gap;
+    const float panel_top = wide ? h * 0.21f : h * 0.21f + board_size + gap;
+    const float panel_h = h * 0.91f - panel_top;
+    const float x = wide ? w * 0.81f : w / 2.f;
+    panel(detail_panel, { panel_w, panel_h }, { x, panel_top + panel_h / 2.f });
+    objective.updateStr("Objective");
+    description.updateStr(lessons[selected].objective);
+    fitText(objective, { panel_w * 0.9f, panel_h * 0.12f }, { x, panel_top + panel_h * 0.10f }, 25.f);
+    fitText(description, { panel_w * 0.88f, panel_h * 0.22f }, { x, panel_top + panel_h * 0.30f }, 20.f);
+    fitText(preview_note, { panel_w * 0.9f, panel_h * 0.10f }, { x, panel_top + panel_h * 0.48f }, 16.f);
+    styleButton(previous, selected > 0);
+    styleButton(next, selected + 1 < lesson_count);
+    TextureEffectButton* buttons[] = { &retry, &reveal, &previous, &next };
+    float common_size = std::numeric_limits<float>::max();
+    for (int i = 0; i < 4; ++i) {
+        buttons[i]->updateSize({ panel_w * 0.43f, panel_h * 0.14f });
+        buttons[i]->updatePos({ x + (i % 2 == 0 ? -1.f : 1.f) * panel_w * 0.235f,
+            panel_top + panel_h * (i < 2 ? 0.68f : 0.86f) });
+        common_size = std::min(common_size, buttons[i]->getTextSizeFit(0.85f));
+    }
+    for (auto* button : buttons) button->updateTextSize(common_size);
+}
+
+void PuzzleScreen::draw() {
+    config.window.clear(sf::Color(240, 217, 181));
+    heading.draw(config.window);
+    subtitle.draw(config.window);
+    back.draw(config.window);
+    footer.draw(config.window);
+    if (!detail) {
+        for (auto& card : cards) {
+            config.window.draw(card.background);
+            card.title.draw(config.window);
+            card.topic.draw(config.window);
+            card.open.draw(config.window);
+        }
+    }
+    else {
+        board.draw(config.window, preview);
+        config.window.draw(detail_panel);
+        objective.draw(config.window);
+        description.draw(config.window);
+        preview_note.draw(config.window);
+        for (auto* button : { &retry, &reveal, &previous, &next }) button->draw(config.window);
+    }
+}
