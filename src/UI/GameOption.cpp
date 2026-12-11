@@ -86,9 +86,9 @@ GameOption::GameOption(const AssetManager& _asset_manager, Game& _game, UICfg& u
 	komi_button.updateRespondStr("EditKomi");
 	time_control_title.setFillColor(sf::Color::Black);
 	for (auto* button : { &untimed_button, &minute_1_button, &minute_5_button, &minute_10_button, &komi_button }) {
-		button->updateTextEffectColor(sf::Color::Black, sf::Color::Black, sf::Color::White);
+		button->updateTextEffectColor(sf::Color::Black, sf::Color::White, sf::Color::White);
 		button->updateIdleTex(asset_manager.getTexture("button_rectangle_flat"));
-		button->updateHoverTex(asset_manager.getTexture("button_rectangle_flat-yellow"));
+		button->updateHoverTex(asset_manager.getTexture("button_rectangle_depth_gradient"));
 		button->updateHoldTex(asset_manager.getTexture("button_rectangle_depth_gloss"));
 	}
 	komi_input.updateTitleStr("Edit komi");
@@ -96,9 +96,9 @@ GameOption::GameOption(const AssetManager& _asset_manager, Game& _game, UICfg& u
 	komi_input.updateMaxInputLength(7);
 	TextureEffectButton komi_cancel("Cancel", asset_manager.getFont("StackSansNotch-Regular"), ui_cfg);
 	komi_cancel.updateRespondStr("CloseNoti");
-	komi_cancel.updateTextEffectColor(sf::Color::Black);
+	komi_cancel.updateTextEffectColor(sf::Color::Black, sf::Color::White, sf::Color::White);
 	komi_cancel.updateIdleTex(asset_manager.getTexture("button_rectangle_flat"));
-	komi_cancel.updateHoverTex(asset_manager.getTexture("button_rectangle_flat-yellow"));
+	komi_cancel.updateHoverTex(asset_manager.getTexture("button_rectangle_depth_gradient"));
 	komi_cancel.updateHoldTex(asset_manager.getTexture("button_rectangle_depth_gloss"));
 	komi_input.addSelection(komi_cancel);
 	komi_cancel.updateStr("Apply");
