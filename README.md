@@ -80,11 +80,28 @@ Toggle **Numbers: ON/OFF** to label surviving stones with their original move nu
 
 Repository-specific contributor instructions are stored in `.idea/AGENTS.md`. Only that file is tracked from `.idea/`; private reports and scratch files stay ignored.
 
-## Puzzle previews
+## Playable beginner puzzles
 
-Choose **PUZZLES** from the main menu to browse six beginner lesson cards covering capture, atari defence, connections and eyes. **View puzzle** opens a lesson's objective alongside a read-only 9x9 board illustration. **Previous** and **Next puzzle** navigate between lessons; unavailable navigation at the first/last lesson is gray. **All puzzles** returns to the collection, and **Back to menu** returns to the main menu. Escape follows the same back navigation.
+Choose **PUZZLES** from the main menu, then **Play puzzle**. Each lesson has its own 9x9 position and objective; blue rings mark the target stones. Play Black by clicking an intersection. Legal moves use the existing capture/suicide rules. A legal move outside an accepted teaching line stays visible with incorrect feedback; **Retry** restores the starting position. Illegal occupied/suicide moves leave the position unchanged and allow another attempt.
 
-This milestone provides the puzzle interface and navigation. Each lesson uses the same illustrative board, with no move input, scoring or completion tracking. **Retry** and **Reveal Solution** are gray, inactive controls. Browsing lessons does not change the normal match board or its history. The collection adapts between one, two and three columns; the lesson board and objective panel stack in narrow windows. Related buttons share the smallest fitted text size using the existing sizing helpers.
+The atari lesson includes an automatic scripted White reply and two accepted continuations. These are finite authored teaching lines, not an engine that evaluates arbitrary variations. Completing an accepted line also checks its capture, liberty, connection or two-eye objective. **Reveal Solution** resets the position and shows one move at a time through **Next step**, with an explanation at the end. Revealing alone never awards a solved mark. Retry permits a fresh attempt; an existing solved mark is retained.
+
+**Previous / Next puzzle**, **All puzzles**, **Back to menu** and Escape provide navigation. The collection displays solved counts and separate **Not solved / Solution viewed / Solved** states. Records are keyed by stable puzzle IDs in `saved/puzzles/progress.json`, separate from match saves. Writes use a temporary file and backup; unreadable records and write failures produce a visible message. Puzzle play does not change a normal match, history, clocks or KataGo. Existing responsive layout and shared minimum fitted font sizes are retained.
+
+### Positions and study references
+
+The six positions in [assets/puzzles/beginner.json](assets/puzzles/beginner.json) are **original project exercises**, inspired by standard concepts explained in the [British Go Association's How to Play guide](https://www.britgo.org/intro/intro2.html). No BGA diagrams, artwork or published problem positions are reproduced. Each JSON entry records its study URL and relevant section; this table connects that research directly to the playable content. Coordinates use A-H,J and rows 1-9. Black moves first; W denotes the scripted White reply.
+
+| Puzzle ID | Teaching line | Objective and BGA study reference |
+| --- | --- | --- |
+| capture-one | E4 | Capture E5; capturing stones, diagrams 2-4 |
+| capture-group | E5 | Capture D6/E6; capturing strings, diagrams 5-7 |
+| escape-atari | E4, W D4, E3 **or** F4 | Restore at least three liberties after White replies; atari, diagrams 2-4 |
+| capture-to-escape | E4 | Capture D5/D4 to give the marked group two liberties; capturing and suicide, diagrams 8-9 |
+| connect-groups | E5 | Connect D5/F5; strings, diagram 5 |
+| two-eyes | D7 | Divide C7-D7-E7 into two eyes; life and death, diagrams 10-11 |
+
+The catalog loader rejects overlapping stones, out-of-range points, initial groups without liberties, illegal solution moves and final lines that fail their objective. If the catalog cannot load, the collection shows an error and still allows returning to the menu. The eye check is scoped to this lesson's enclosed empty regions; it is not a general life-and-death solver.
 
 ## Full repository on Github
 
