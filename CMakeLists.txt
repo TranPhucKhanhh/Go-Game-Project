@@ -37,6 +37,7 @@ add_executable(GoGame
                         src/AI/AI.cpp
 
                         src/game/Board.cpp
+                        src/game/Puzzle.cpp
                         src/game/Game.cpp
                         src/game/History.cpp
     "src/AI/KatagoLink.cpp" "include/model/MoveVerdict.h")
