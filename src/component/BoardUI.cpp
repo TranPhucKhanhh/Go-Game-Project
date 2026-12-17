@@ -134,6 +134,20 @@ void BoardUI::draw(sf::RenderWindow& window, const Board& current_board,
     }
 }
 
+void BoardUI::drawPuzzleTargets(sf::RenderWindow& window, const std::vector<Cell>& targets, sf::Color color) const {
+    const float radius = grid_size * 0.36f;
+    sf::CircleShape ring(radius);
+    ring.setOrigin({ radius, radius });
+    ring.setFillColor(sf::Color::Transparent);
+    ring.setOutlineThickness(std::max(1.5f, grid_size * 0.045f));
+    ring.setOutlineColor(color);
+    for (const auto& cell : targets) {
+        if (cell.x < 0 || cell.y < 0 || cell.x >= board_cell_number || cell.y >= board_cell_number) continue;
+        ring.setPosition({ start_position.x + cell.x * grid_size, start_position.y + cell.y * grid_size });
+        window.draw(ring);
+    }
+}
+
 void BoardUI::drawMoveNumbers(sf::RenderWindow& window, const Board& current_board,
     const std::vector<std::vector<int>>& numbers, int selected_move) const {
     if (numbers.size() != current_board.size()) return;

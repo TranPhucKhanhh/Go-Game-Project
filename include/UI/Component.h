@@ -135,6 +135,8 @@ public:
 	void drawScoring(sf::RenderWindow& window, const AreaScore& score,
 		const std::vector<std::vector<bool>>& dead_stones) const;
 	void scoringClick(const sf::Vector2i& mouse_pos, Game& game) const;
+	std::optional<sf::Vector2i> pointAt(const sf::Vector2i& mouse_pos) const { return intersectionAt(mouse_pos); }
+	void drawPuzzleTargets(sf::RenderWindow& window, const std::vector<Cell>& targets, sf::Color color) const;
 	void drawMoveNumbers(sf::RenderWindow& window, const Board& current_board,
 		const std::vector<std::vector<int>>& numbers, int selected_move) const;
 

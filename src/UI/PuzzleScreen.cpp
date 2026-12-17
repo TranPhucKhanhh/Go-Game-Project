@@ -1,21 +1,8 @@
 #include <UI/PuzzleScreen.h>
 #include <algorithm>
+#include <exception>
 
 namespace {
-struct Lesson {
-    const char* title;
-    const char* topic;
-    const char* objective;
-};
-constexpr Lesson lessons[] = {
-    {"Capture one stone", "Capture / Beginner", "Find the last liberty\nof a stone in atari."},
-    {"Capture a group", "Capture / Beginner", "Recognize the shared liberties\nof connected stones."},
-    {"Escape from atari", "Defence / Beginner", "Give a threatened group\nmore liberties."},
-    {"Capture to escape", "Defence / Beginner", "Explore how a capture\ncan create liberties."},
-    {"Connect your groups", "Connection / Beginner", "Find a connection that keeps\nseparated stones together."},
-    {"Protect an eye", "Eyes / Beginner", "Recognize empty points inside\na group and protect its shape."}
-};
-constexpr int lesson_count = 6;
 const sf::Color ink(30, 56, 47);
 const sf::Color muted(80, 98, 86);
 
@@ -52,8 +39,11 @@ PuzzleScreen::PuzzleScreen(const AssetManager& assets, UICfg& config)
     }
     subtitle.updateTextColor(muted);
     footer.updateTextColor(muted);
-    cards.reserve(lesson_count);
-    for (int i = 0; i < lesson_count; ++i) {
+    try { lessons = loadBeginnerPuzzles(); }
+    catch (const std::exception&) { collection_error = "Puzzle data could not be loaded. Check assets/puzzles/beginner.json."; }
+    progress.resize(lessons.size());
+    cards.reserve(lessons.size());
+    for (int i = 0; i < static_cast<int>(lessons.size()); ++i) {
         cards.emplace_back(assets.getFont("StackSansNotch-Regular"), config);
         auto& card = cards.back();
         card.title.updateStr(std::to_string(i + 1) + ". " + lessons[i].title);
@@ -70,26 +60,26 @@ PuzzleScreen::PuzzleScreen(const AssetManager& assets, UICfg& config)
     previous.updateRespondStr("PuzzlePrevious");
     next.updateRespondStr("PuzzleNext");
     styleButton(back, true);
-    styleButton(retry, false);
-    styleButton(reveal, false);
-    // A shared illustration for this UI milestone, not a playable or scored puzzle.
-    preview[4][4] = CellState::White;
-    for (const auto point : { sf::Vector2i{3, 4}, sf::Vector2i{4, 3}, sf::Vector2i{5, 4} })
-        preview[point.x][point.y] = CellState::Black;
-    preview_note.updateStr("Illustrative board | Preview only");
+    retry.updateRespondStr("PuzzleRetry");
+    reveal.updateRespondStr("PuzzleReveal");
+    styleButton(retry, true);
+    styleButton(reveal, true);
+
 }
 
 void PuzzleScreen::styleButton(TextureEffectButton& button, bool enabled) {
     button.updateColor(enabled ? sf::Color::White : sf::Color(190, 190, 190));
     button.updateTextEffectColor(enabled ? ink : sf::Color(105, 105, 105));
     button.updateIdleTex(assets.getTexture("button_rectangle_flat"));
-    button.updateHoverTex(assets.getTexture(enabled ? "button_rectangle_border" : "button_rectangle_flat"));
+    button.updateHoverTex(assets.getTexture(enabled ? "button_rectangle_depth_gradient" : "button_rectangle_flat"));
     button.updateHoldTex(assets.getTexture(enabled ? "button_rectangle_depth_gloss" : "button_rectangle_flat"));
 }
 
 void PuzzleScreen::enter() {
     detail = false;
     selected = 0;
+    progress = loadPuzzleProgress(lessons, progress_reset);
+    progress_save_failed = false;
     board.updateCellNumber(9);
     board.updateBoardUI(config.board_design, assets);
     board.updateStoneUI(config.stone_design, assets);
@@ -97,9 +87,16 @@ void PuzzleScreen::enter() {
 }
 
 void PuzzleScreen::select(int index) {
-    selected = std::clamp(index, 0, lesson_count - 1);
+    if (lessons.empty()) return;
+    selected = std::clamp(index, 0, static_cast<int>(lessons.size()) - 1);
+    session.start(lessons[selected]);
     detail = true;
     resize();
+}
+
+void PuzzleScreen::persistProgress() {
+    progress_save_failed = !savePuzzleProgress(lessons, progress);
+    if (!progress_save_failed) progress_reset = false;
 }
 
 void PuzzleScreen::eventHandle(const sf::Event& event, std::string& respond) {
@@ -121,15 +118,39 @@ void PuzzleScreen::eventHandle(const sf::Event& event, std::string& respond) {
     }
     if (!detail) {
         for (auto& card : cards) card.open.eventHandle(event, config, action);
-        for (int i = 0; i < lesson_count; ++i)
+        for (int i = 0; i < static_cast<int>(lessons.size()); ++i)
             if (action == "Puzzle:" + std::to_string(i)) { select(i); return; }
+        return;
     }
-    else {
-        if (selected > 0) previous.eventHandle(event, config, action);
-        if (selected + 1 < lesson_count) next.eventHandle(event, config, action);
-        if (action == "PuzzlePrevious") select(selected - 1);
-        else if (action == "PuzzleNext") select(selected + 1);
-        // Retry/reveal and board input deliberately have no event handlers in this milestone.
+    if (selected > 0) previous.eventHandle(event, config, action);
+    if (selected + 1 < static_cast<int>(lessons.size())) next.eventHandle(event, config, action);
+    retry.eventHandle(event, config, action);
+    if (session.status() != PuzzleStatus::Revealed) reveal.eventHandle(event, config, action);
+    if (action == "PuzzlePrevious") { select(selected - 1); return; }
+    if (action == "PuzzleNext") { select(selected + 1); return; }
+    if (action == "PuzzleRetry") {
+        session.start(lessons[selected]);
+        if (progress_save_failed) persistProgress();
+        resize();
+        return;
+    }
+    if (action == "PuzzleReveal") {
+        session.revealNext();
+        progress[selected].revealed = true;
+        persistProgress();
+        resize();
+        return;
+    }
+    if (const auto* click = event.getIf<sf::Event::MouseButtonReleased>()) {
+        if (click->button != sf::Mouse::Button::Left || !session.acceptsInput()) return;
+        const auto point = board.pointAt(click->position);
+        if (!point) return;
+        session.play(point->x, point->y);
+        if (session.status() == PuzzleStatus::Solved) {
+            progress[selected].solved = true;
+            persistProgress();
+        }
+        resize();
     }
 }
 
@@ -140,26 +161,36 @@ void PuzzleScreen::resize() {
     // Typography grows with the window; the existing fitting helpers handle narrow boxes.
     const float text_scale = h / 720.f;
     const float control_text_size = 26.f * text_scale;
+    const int lesson_count = static_cast<int>(lessons.size());
+    const auto solved = std::count_if(progress.begin(), progress.end(), [](const PuzzleProgress& p) { return p.solved; });
     heading.updateStr(detail ? std::to_string(selected + 1) + ". " + lessons[selected].title : "Puzzle collection");
-    subtitle.updateStr(detail ? "Lesson " + std::to_string(selected + 1) + " / 6  |  " + lessons[selected].topic
-        : "6 beginner lessons  |  Capture, defend and connect");
+    subtitle.updateStr(detail ? "Lesson " + std::to_string(selected + 1) + " / " + std::to_string(lesson_count) + "  |  " + lessons[selected].topic
+        : std::to_string(solved) + " / " + std::to_string(lesson_count) + " solved  |  Beginner puzzles");
     back.updateStr(detail ? "All puzzles" : "Back to menu");
     fitText(heading, { w * 0.64f, h * 0.075f }, { w * 0.35f, h * 0.065f }, 36.f * text_scale);
     fitText(subtitle, { w - 2.f * gap, h * 0.045f }, { w / 2.f, h * 0.14f }, 19.f * text_scale);
     back.updateSize({ w * 0.25f, h * 0.065f });
     back.updatePos({ w * 0.85f, h * 0.065f });
     back.updateTextSize(std::min(control_text_size, back.getTextSizeFit(0.85f)));
-    footer.updateStr(detail ? "Lesson preview: practice controls are unavailable." : "Choose a lesson to view its objective and board preview.");
+    footer.updateStr(!collection_error.empty() ? collection_error
+        : progress_save_failed ? "Progress could not be saved. Retry or reveal to try saving again."
+        : progress_reset ? "Unreadable progress file: starting with a fresh local record."
+        : detail ? "Study: British Go Association | " + lessons[selected].reference_section
+        : "Choose a puzzle. Blue rings mark the target stones; revealed answers do not count as solved.");
     fitText(footer, { w - 2.f * gap, h * 0.045f }, { w / 2.f, h * 0.955f }, 17.f * text_scale);
 
     if (!detail) {
         const int columns = w >= 1000.f ? 3 : w >= 560.f ? 2 : 1;
-        const int rows = lesson_count / columns;
+        if (lesson_count == 0) return;
+        const int rows = (lesson_count + columns - 1) / columns;
         const float card_w = (w - gap * (columns + 1)) / columns;
         const float card_h = (h * 0.70f - gap * (rows - 1)) / rows;
         float common_size = control_text_size;
-        for (int i = 0; i < lesson_count; ++i) {
+        for (int i = 0; i < static_cast<int>(lessons.size()); ++i) {
             auto& card = cards[i];
+            const auto& record = progress[i];
+            card.topic.updateStr(lessons[i].topic + " | " + (record.solved ? "Solved" : record.revealed ? "Solution viewed" : "Not solved"));
+            card.topic.updateTextColor(record.solved ? sf::Color(25, 120, 65) : muted);
             const float x = gap + card_w / 2.f + (i % columns) * (card_w + gap);
             const float top = h * 0.20f + (i / columns) * (card_h + gap);
             panel(card.background, { card_w, card_h }, { x, top + card_h / 2.f });
@@ -196,7 +227,14 @@ void PuzzleScreen::resize() {
     description.updateStr(lessons[selected].objective);
     fitText(objective, { panel_w * 0.9f, panel_h * 0.12f }, { x, panel_top + panel_h * 0.10f }, 25.f * text_scale);
     fitText(description, { panel_w * 0.88f, panel_h * 0.22f }, { x, panel_top + panel_h * 0.30f }, 20.f * text_scale);
-    fitText(preview_note, { panel_w * 0.9f, panel_h * 0.10f }, { x, panel_top + panel_h * 0.48f }, 16.f * text_scale);
+    preview_note.updateStr(session.message());
+    preview_note.updateTextColor(session.status() == PuzzleStatus::Solved ? sf::Color(25, 120, 65)
+        : session.status() == PuzzleStatus::Incorrect ? sf::Color(160, 40, 40) : ink);
+    reveal.updateStr(session.status() == PuzzleStatus::Revealing ? "Next step"
+        : session.status() == PuzzleStatus::Revealed ? "Solution shown" : "Reveal Solution");
+    styleButton(retry, true);
+    styleButton(reveal, session.status() != PuzzleStatus::Revealed);
+    fitText(preview_note, { panel_w * 0.9f, panel_h * 0.17f }, { x, panel_top + panel_h * 0.48f }, 16.f * text_scale);
     styleButton(previous, selected > 0);
     styleButton(next, selected + 1 < lesson_count);
     TextureEffectButton* buttons[] = { &retry, &reveal, &previous, &next };
@@ -225,7 +263,9 @@ void PuzzleScreen::draw() {
         }
     }
     else {
-        board.draw(config.window, preview);
+        board.draw(config.window, session.board(), session.lastMove());
+        board.drawPuzzleTargets(config.window, lessons[selected].targets,
+            session.status() == PuzzleStatus::Solved ? sf::Color(30, 175, 85) : sf::Color(20, 135, 230));
         config.window.draw(detail_panel);
         objective.draw(config.window);
         description.draw(config.window);
