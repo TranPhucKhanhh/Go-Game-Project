@@ -159,6 +159,7 @@ public:
 
 	// React to mouse event
 	void hoverStone(const sf::Vector2i& mouse_pos, const Game& game);
+	void hoverStone(const sf::Vector2i& mouse_pos, const Board& current_board, CellState player);
 
 	void placeStone(const sf::Vector2i& mouse_pos, Game& game) const;
 

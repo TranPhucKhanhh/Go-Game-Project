@@ -299,12 +299,17 @@ void BoardUI::scoringClick(const sf::Vector2i& mouse_pos, Game& game) const {
 }
 
 void BoardUI::hoverStone(const sf::Vector2i& mouse_pos, const Game& game) {
+    hoverStone(mouse_pos, game.getCurrentBoard(), game.getCurrentPlayer());
+}
+
+void BoardUI::hoverStone(const sf::Vector2i& mouse_pos, const Board& current_board, CellState player) {
     hoverOnStone = false;
+    if (current_board.size() != board_cell_number ||
+        (player != CellState::Black && player != CellState::White)) return;
     const auto point = intersectionAt(mouse_pos);
-    if (!point || game.getBoardSize() != board_cell_number ||
-        game.getCurrentBoard()[point->x][point->y] != CellState::Empty) return;
+    if (!point || current_board[point->x][point->y] != CellState::Empty) return;
     pos = *point;
-    if (game.getCurrentPlayer() == CellState::White) predict_stone.setTexture(white_texture, true);
+    if (player == CellState::White) predict_stone.setTexture(white_texture, true);
     else predict_stone.setTexture(black_texture, true);
     updateStone();
     predict_stone.setPosition({ start_position.x + grid_size * pos.x, start_position.y + grid_size * pos.y });

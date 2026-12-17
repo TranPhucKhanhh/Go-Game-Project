@@ -263,7 +263,10 @@ void PuzzleScreen::draw() {
         }
     }
     else {
-        board.draw(config.window, session.board(), session.lastMove());
+        const bool show_hover = config.window.hasFocus() && session.acceptsInput();
+        if (show_hover)
+            board.hoverStone(sf::Mouse::getPosition(config.window), session.board(), CellState::Black);
+        board.draw(config.window, session.board(), session.lastMove(), show_hover);
         board.drawPuzzleTargets(config.window, lessons[selected].targets,
             session.status() == PuzzleStatus::Solved ? sf::Color(30, 175, 85) : sf::Color(20, 135, 230));
         config.window.draw(detail_panel);
