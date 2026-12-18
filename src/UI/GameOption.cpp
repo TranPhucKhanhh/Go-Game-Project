@@ -13,6 +13,7 @@ GameOption::GameOption(const AssetManager& _asset_manager, Game& _game, UICfg& u
 	exit_button("Exit game", asset_manager.getFont("Spicy-Sale"), ui_cfg),
 	new_game_panel("New game", asset_manager.getFont("RobotoSlab-Bold"), ui_cfg),
 	go_back_button("Back", asset_manager.getFont("Spicy-Sale"), ui_cfg),
+	home_button("Home", asset_manager.getFont("Spicy-Sale"), ui_cfg),
 	game_mode_title(asset_manager.getFont("RobotoSlab-Bold"), "Select game mode:"),
 	pvp_mode_button("PvP", asset_manager.getFont("StackSansNotch-Bold"), ui_cfg),
 	ai_easy_button("AI easy", asset_manager.getFont("StackSansNotch-Bold"), ui_cfg),
@@ -77,6 +78,7 @@ GameOption::GameOption(const AssetManager& _asset_manager, Game& _game, UICfg& u
 	board_size_19_button.updateRespondStr("19x19");
 	refresh_button.updateRespondStr("Refresh");
 	go_back_button.updateRespondStr("GoBack");
+	home_button.updateRespondStr("ToMenu");
 	delete_button.updateRespondStr("Delete");
 	exit_button.updateRespondStr("Exit");
 	untimed_button.updateRespondStr("Time0");
@@ -136,6 +138,11 @@ GameOption::GameOption(const AssetManager& _asset_manager, Game& _game, UICfg& u
 	go_back_button.updateIdleTex(asset_manager.getTexture("button_rectangle_depth_gradient-red"));
 	go_back_button.updateHoverTex(asset_manager.getTexture("button_rectangle_depth_gloss-red"));
 	go_back_button.updateHoldTex(asset_manager.getTexture("button_rectangle_depth_flat-red"));
+
+	home_button.updateTextEffectColor(sf::Color::Black, sf::Color::White, sf::Color::White);
+	home_button.updateIdleTex(asset_manager.getTexture("button_rectangle_depth_border"));
+	home_button.updateHoverTex(asset_manager.getTexture("button_rectangle_depth_gradient"));
+	home_button.updateHoldTex(asset_manager.getTexture("button_rectangle_depth_gloss"));
 
 	start_game_button.updateTextEffectColor(sf::Color::White);
 	start_game_button.updateIdleTex(asset_manager.getTexture("button_rectangle_depth_gradient-red"));
@@ -330,6 +337,7 @@ void GameOption::draw() {
 		start_game_button.draw(ui_cfg.window);
 	}
 	go_back_button.draw(ui_cfg.window);
+	home_button.draw(ui_cfg.window);
 	exit_button.draw(ui_cfg.window);
 	new_game_panel.draw(ui_cfg.window);
 	load_game_panel.draw(ui_cfg.window);
@@ -348,6 +356,7 @@ void GameOption::eventHandle(const sf::Event& event, std::string& respond) {
 		return;
 	}
 	std::string event_respond = "";
+	home_button.eventHandle(event, ui_cfg, event_respond);
 	start_game_button.eventHandle(event, ui_cfg, event_respond);
 	new_game_panel.eventHandle(event, ui_cfg, event_respond);
 	load_game_panel.eventHandle(event, ui_cfg, event_respond);
@@ -404,6 +413,9 @@ void GameOption::eventHandle(const sf::Event& event, std::string& respond) {
 	else if (event_respond == "GoBack") {
 		respond = "GoBack";
 	}
+	else if (event_respond == "ToMenu") {
+		respond = "ToMenu";
+	}
 	else if (event_respond == "Exit") {
 		respond = "GameExit";
 	}
@@ -443,15 +455,19 @@ void GameOption::resize() {
 	start_game_button.updatePos({ canvas.getPosition().x, canvas.getPosition().y + canvas_size.y / 2.f - _button_panel_size.y / 2.f});
 	go_back_button.updateSize({ _button_panel_size.x, std::min(margin * 0.7f, _button_panel_size.y * 0.7f)});
 	go_back_button.updatePos({ new_game_panel.getPos().x, new_game_panel.getPos().y - _button_panel_size .y/2.f - go_back_button.getSize().y/2.f - 7.f});
+	home_button.updateSize(go_back_button.getSize());
+	home_button.updatePos({ canvas.getPosition().x, go_back_button.getPos().y });
 	exit_button.updateSize(go_back_button.getSize());
 	exit_button.updatePos({ customize_panel.getPos().x , go_back_button.getPos().y});
-	exit_button.updateTextSizeFit(0.9f);
+	const float navigation_text_size = std::min({ go_back_button.getTextSizeFit(0.9f),
+		home_button.getTextSizeFit(0.9f), exit_button.getTextSizeFit(0.9f) });
+	for (auto* button : { &go_back_button, &home_button, &exit_button })
+		button->updateTextSize(navigation_text_size);
 
 	float _ratio = 1;
 	float _min_button_text_size = std::min({ new_game_panel.getTextSizeFit(_ratio),load_game_panel.getTextSizeFit(_ratio),setting_panel.getTextSizeFit(_ratio),customize_panel.getTextSizeFit(_ratio) });
 
 	start_game_button.updateTextSizeFit(_ratio);
-	go_back_button.updateTextSizeFit(_ratio);
 	new_game_panel.updateTextSize(_min_button_text_size);
 	load_game_panel.updateTextSize(_min_button_text_size);
 	setting_panel.updateTextSize(_min_button_text_size);
