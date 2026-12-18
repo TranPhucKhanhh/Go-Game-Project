@@ -4,7 +4,13 @@ This is a go game project made by 2 university students which is written entirel
 
 This project only works on windows OS.
 
+## Demo video
+
+[Watch the project demo on YouTube](https://www.youtube.com/watch?v=lg47zERbiPs)
+
 ## AI instruction
+
+The KataGo opponent integration is an inherited feature from the original project, not a new feature added in the CS160 upgrade. This project's AI integration supports Windows only and cannot be used on macOS.
 
 Since AI is very heavy and cannot be compacted, this is an instruction on how to download and include AI in the game, step by step.
 
