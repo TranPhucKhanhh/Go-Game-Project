@@ -84,7 +84,7 @@ Toggle **Numbers: ON/OFF** to label surviving stones with their original move nu
 
 **Save game** saves the full match even while an earlier position is displayed. Completed games retain their result, komi, clock settings and scoring choices when reopened from Load Game. Close the result dialog to review them; reopening a completed AI game does not require starting KataGo.
 
-Repository-specific contributor instructions are stored in `.idea/AGENTS.md`. Only that file is tracked from `.idea/`; private reports and scratch files stay ignored.
+Repository-specific contributor instructions, private reports and scratch files remain local under `.idea/` and are ignored by Git.
 
 ## Playable beginner puzzles
 
