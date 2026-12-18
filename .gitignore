@@ -2,7 +2,6 @@ build
 out
 .cache
 .idea/*
-!.idea/AGENTS.md
 .vs
 .vscode
 Katago/
